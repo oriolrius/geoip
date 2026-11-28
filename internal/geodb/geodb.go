@@ -14,7 +14,6 @@ import (
 	"os"
 	"strings"
 	"sync/atomic"
-	"syscall"
 	"time"
 
 	"github.com/oschwald/geoip2-golang/v2"
@@ -47,11 +46,7 @@ func statSig(path string) (fileSig, error) {
 	if err != nil {
 		return fileSig{}, err
 	}
-	sig := fileSig{size: fi.Size(), mtime: fi.ModTime()}
-	if st, ok := fi.Sys().(*syscall.Stat_t); ok {
-		sig.inode = st.Ino
-	}
-	return sig, nil
+	return fileSig{size: fi.Size(), mtime: fi.ModTime(), inode: inode(fi)}, nil
 }
 
 // Database is one database file (for example the City database) that can be
