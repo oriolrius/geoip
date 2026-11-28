@@ -4,6 +4,9 @@
 [![CodeQL](https://github.com/oriolrius/geoip/actions/workflows/codeql.yml/badge.svg)](https://github.com/oriolrius/geoip/actions/workflows/codeql.yml)
 [![Go Reference](https://pkg.go.dev/badge/github.com/oriolrius/geoip.svg)](https://pkg.go.dev/github.com/oriolrius/geoip)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+[![OpenSSF Best Practices](https://www.bestpractices.dev/projects/17218/badge)](https://www.bestpractices.dev/projects/17218)
+[![OpenSSF Baseline](https://www.bestpractices.dev/projects/17218/baseline)](https://www.bestpractices.dev/projects/17218)
+[![OpenSSF Scorecard](https://api.scorecard.dev/projects/github.com/oriolrius/geoip/badge)](https://scorecard.dev/viewer/?uri=github.com/oriolrius/geoip)
 
 A small, fast HTTP API that tells you where an IP address is: country, region, city, time zone and (optionally)
 network owner (ASN). It reads MaxMind-format databases (GeoLite2, GeoIP2, or DB-IP Lite) and **reloads them by itself
@@ -149,6 +152,25 @@ such as `geoipupdate` replace the file with a new one, and a single-file bind mo
 3. Point the reverse proxy at the new service. `Traits.IsAnonymousProxy` and `IsSatelliteProvider` are always
    `false`: MaxMind removed those fields from GeoLite2.
 
+## Build from source
+
+Requirements: **Go 1.26** or newer (the exact toolchain is pinned in `go.mod`; Go downloads it when needed),
+`make` (optional), Docker with BuildKit (only for the image). No C compiler: the build is static (`CGO_ENABLED=0`).
+
+```bash
+git clone https://github.com/oriolrius/geoip && cd geoip
+make build                       # → bin/geoip   (or: CGO_ENABLED=0 go build -o bin/geoip ./cmd/geoip)
+make docker                      # container image
+```
+
+### Dependencies
+
+Go modules only, listed in [`go.mod`](go.mod) and pinned by checksum in [`go.sum`](go.sum) (`go mod verify` in CI).
+Direct dependencies are chosen for being widely used and maintained: `oschwald/geoip2-golang` (MaxMind reader),
+`prometheus/client_golang` (metrics), `maxmind/mmdbwriter` (tests only). Container base images and GitHub Actions
+are pinned by digest / commit SHA. Dependabot proposes updates every week (Go modules, Actions, base images);
+govulncheck, dependency review and CodeQL check them before merge.
+
 ## Development
 
 ```bash
@@ -162,6 +184,11 @@ make run CITY_DB=/path/to/GeoLite2-City.mmdb
 Tests write their own tiny databases with [mmdbwriter](https://github.com/maxmind/mmdbwriter); the repository has no
 GeoIP data. Commits follow [Conventional Commits](https://www.conventionalcommits.org/); releases are cut with
 [Commitizen](https://commitizen-tools.github.io/commitizen/) (`cz bump`), see [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Project
+
+[Design](docs/DESIGN.md) · [Threat model](docs/THREAT_MODEL.md) · [Governance](GOVERNANCE.md) ·
+[Contributing](CONTRIBUTING.md) · [Security policy](SECURITY.md) · [Changelog](CHANGELOG.md)
 
 ## Data and licences
 
