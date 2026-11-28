@@ -1,0 +1,43 @@
+# Example deployment: MaxMind's own updater + this service, sharing a bind-mounted directory.
+#
+#   mkdir -p data secrets && chmod 755 data
+#   echo <account id>  > secrets/maxmind_account_id
+#   echo <licence key> > secrets/maxmind_license_key && chmod 600 secrets/*
+#   docker compose up -d
+#
+# The service reloads the databases by itself when geoipupdate replaces them: no restart.
+name: geoip
+
+services:
+  geoipupdate:
+    image: ghcr.io/maxmind/geoipupdate:v8.0.0
+    restart: unless-stopped
+    environment:
+      GEOIPUPDATE_ACCOUNT_ID_FILE: /run/secrets/maxmind_account_id
+      GEOIPUPDATE_LICENSE_KEY_FILE: /run/secrets/maxmind_license_key
+      GEOIPUPDATE_EDITION_IDS: GeoLite2-City GeoLite2-ASN
+      GEOIPUPDATE_FREQUENCY: "24" # hours; MaxMind publishes GeoLite2 twice a week
+      GEOIPUPDATE_DB_DIR: /data
+    volumes:
+      - ./data:/data
+      - ./secrets/maxmind_account_id:/run/secrets/maxmind_account_id:ro
+      - ./secrets/maxmind_license_key:/run/secrets/maxmind_license_key:ro
+
+  geoip:
+    image: ghcr.io/oriolrius/geoip:1
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 256m
+    pids_limit: 64
+    environment:
+      GEOIP_CITY_DB: /data/GeoLite2-City.mmdb
+      GEOIP_ASN_DB: /data/GeoLite2-ASN.mmdb
+      GEOIP_CORS_ORIGINS: "https://www.example.com"
+      # Your reverse proxy, so /me sees the real client address:
+      GEOIP_TRUSTED_PROXIES: "172.16.0.0/12"
+    volumes:
+      - ./data:/data:ro
+    ports:
+      - "127.0.0.1:8080:8080" # put a TLS reverse proxy in front
