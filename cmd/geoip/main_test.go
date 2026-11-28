@@ -55,9 +55,9 @@ func freePort(t *testing.T) string {
 // Start the real server, ask it, check the health check, stop it.
 func TestRunEndToEnd(t *testing.T) {
 	dir := t.TempDir()
-	addr := freePort(t)
+	addr, maddr := freePort(t), freePort(t)
 	c, err := parseConfig([]string{
-		"-listen", addr,
+		"-listen", addr, "-metrics-listen", maddr,
 		"-city-db", testdb.WriteCity(t, dir, "City.mmdb", time.Now().Unix()),
 		"-asn-db", testdb.WriteASN(t, dir, "ASN.mmdb", time.Now().Unix()),
 	}, io.Discard)
@@ -87,6 +87,12 @@ func TestRunEndToEnd(t *testing.T) {
 	if code := healthcheck(addr); code != 0 {
 		t.Fatalf("healthcheck = %d", code)
 	}
+	if code := status(t, "http://"+addr+"/metrics"); code == http.StatusOK {
+		t.Fatal("/metrics served on the public listener")
+	}
+	if code := status(t, "http://"+maddr+"/metrics"); code != http.StatusOK {
+		t.Fatalf("metrics listener: %d", code)
+	}
 	cancel()
 	select {
 	case err := <-done:
@@ -99,4 +105,14 @@ func TestRunEndToEnd(t *testing.T) {
 	if code := healthcheck(addr); code != 1 {
 		t.Fatalf("healthcheck after stop = %d", code)
 	}
+}
+
+func status(t *testing.T, url string) int {
+	t.Helper()
+	resp, err := http.Get(url)
+	if err != nil {
+		t.Fatal(err)
+	}
+	_ = resp.Body.Close()
+	return resp.StatusCode
 }

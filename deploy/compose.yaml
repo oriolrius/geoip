@@ -39,5 +39,8 @@ services:
       GEOIP_TRUSTED_PROXIES: "172.16.0.0/12"
     volumes:
       - ./data:/data:ro
+    labels: # optional: let a Prometheus/Alloy docker discovery scrape /metrics (port 9100, internal only)
+      prometheus.io/scrape: "true"
+      prometheus.io/port: "9100"
     ports:
-      - "127.0.0.1:8080:8080" # put a TLS reverse proxy in front
+      - "127.0.0.1:8080:8080" # API: put a TLS reverse proxy in front; never publish 9100

@@ -28,6 +28,7 @@ var version = "dev"
 
 type config struct {
 	listen         string
+	metricsListen  string
 	cityDB         string
 	asnDB          string
 	reload         time.Duration
@@ -74,6 +75,7 @@ func parseConfig(args []string, out io.Writer) (config, error) {
 	fs := flag.NewFlagSet("geoip", flag.ContinueOnError)
 	fs.SetOutput(out)
 	fs.StringVar(&c.listen, "listen", env("LISTEN", ":8080"), "listen address (GEOIP_LISTEN)")
+	fs.StringVar(&c.metricsListen, "metrics-listen", env("METRICS_LISTEN", ""), "serve /metrics only on this separate address (e.g. :9100), keeping it off the public port; empty = /metrics on -listen (GEOIP_METRICS_LISTEN)")
 	fs.StringVar(&c.cityDB, "city-db", env("CITY_DB", "/data/GeoLite2-City.mmdb"), "City database, MaxMind format (GEOIP_CITY_DB)")
 	fs.StringVar(&c.asnDB, "asn-db", env("ASN_DB", ""), "ASN database, optional (GEOIP_ASN_DB)")
 	fs.DurationVar(&c.reload, "reload-interval", envDuration("RELOAD_INTERVAL", time.Minute), "how often to check the database files for changes (GEOIP_RELOAD_INTERVAL)")
@@ -184,10 +186,48 @@ func run(ctx context.Context, c config, log *slog.Logger) error {
 		CORSOrigins: split(c.corsOrigins),
 		MaxAge:      c.maxAge, MaxDBAge: c.maxDBAge, Pretty: c.pretty,
 		Version: version, Log: log, Metrics: metrics,
+		MetricsRoute: c.metricsListen == "",
 	})
-	srv := &http.Server{
-		Addr:              c.listen,
-		Handler:           handler,
+	servers := []*http.Server{newServer(c.listen, handler, log)}
+	if c.metricsListen != "" {
+		mux := http.NewServeMux()
+		mux.Handle("GET /metrics", metrics.Handler())
+		servers = append(servers, newServer(c.metricsListen, mux, log))
+	}
+
+	stop := make(chan struct{})
+	go geodb.Watch(stop, c.reload, log, dbs...)
+	defer close(stop)
+
+	errc := make(chan error, len(servers))
+	for i, srv := range servers {
+		role := "api"
+		if i > 0 {
+			role = "metrics"
+		}
+		log.Info("listening", "role", role, "addr", srv.Addr, "version", version)
+		go func() { errc <- srv.ListenAndServe() }()
+	}
+	var runErr error
+	select {
+	case runErr = <-errc:
+	case <-ctx.Done():
+		log.Info("shutting down")
+	}
+	sctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+	for _, srv := range servers {
+		if err := srv.Shutdown(sctx); err != nil && runErr == nil {
+			runErr = err
+		}
+	}
+	return runErr
+}
+
+func newServer(addr string, h http.Handler, log *slog.Logger) *http.Server {
+	return &http.Server{
+		Addr:              addr,
+		Handler:           h,
 		ReadHeaderTimeout: 5 * time.Second,
 		ReadTimeout:       10 * time.Second,
 		WriteTimeout:      10 * time.Second,
@@ -195,25 +235,6 @@ func run(ctx context.Context, c config, log *slog.Logger) error {
 		MaxHeaderBytes:    16 << 10,
 		ErrorLog:          slog.NewLogLogger(log.Handler(), slog.LevelWarn),
 	}
-
-	stop := make(chan struct{})
-	go geodb.Watch(stop, c.reload, log, dbs...)
-	defer close(stop)
-
-	errc := make(chan error, 1)
-	go func() {
-		log.Info("listening", "addr", c.listen, "version", version)
-		errc <- srv.ListenAndServe()
-	}()
-	select {
-	case err := <-errc:
-		return err
-	case <-ctx.Done():
-	}
-	log.Info("shutting down")
-	sctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
-	defer cancel()
-	return srv.Shutdown(sctx)
 }
 
 func main() {

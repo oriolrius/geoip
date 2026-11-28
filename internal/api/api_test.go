@@ -43,7 +43,7 @@ func newFixture(t *testing.T, mod func(*api.Options)) fixture {
 	}
 	o := api.Options{
 		City: city, ASN: asn, Clients: clients, MaxAge: time.Hour, MaxDBAge: 240 * time.Hour,
-		Version: "test", Log: slog.New(slog.DiscardHandler), Metrics: m,
+		Version: "test", Log: slog.New(slog.DiscardHandler), Metrics: m, MetricsRoute: true,
 		Now: func() time.Time { return time.Unix(built, 0).Add(48 * time.Hour) },
 	}
 	if mod != nil {
@@ -335,5 +335,13 @@ func TestMetricsAndMisc(t *testing.T) {
 	}
 	if rec := f.do(t, "GET", "/robots.txt", nil); !strings.Contains(rec.Body.String(), "Disallow: /") {
 		t.Fatal("robots.txt")
+	}
+}
+
+func TestMetricsRouteOff(t *testing.T) {
+	f := newFixture(t, func(o *api.Options) { o.MetricsRoute = false })
+	rec := f.do(t, http.MethodGet, "/metrics", nil)
+	if rec.Code == http.StatusOK || strings.Contains(rec.Body.String(), "geoip_http_requests_total") {
+		t.Fatalf("/metrics served on the API handler: %d", rec.Code)
 	}
 }

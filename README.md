@@ -44,7 +44,7 @@ All answers are JSON (`application/json; charset=utf-8`). Add `?pretty` to inden
 | `GET /me` | Legacy format for the caller's own address, plus `"IP"` |
 | `GET /healthz` | Liveness: `200` while the process serves |
 | `GET /readyz` | Readiness: `200` when the City database is loaded and not older than `GEOIP_MAX_DB_AGE`, else `503`; shows the build date of each database |
-| `GET /metrics` | Prometheus metrics |
+| `GET /metrics` | Prometheus metrics; on its own port when `GEOIP_METRICS_LISTEN` is set (the image does: `:9100`) |
 | `GET /version` | Build version |
 
 Answers about an IP have `Cache-Control: public, max-age=3600` and `Last-Modified` = database build time. Answers
@@ -80,6 +80,7 @@ Flags or environment variables:
 | Flag | Environment | Default | Meaning |
 |---|---|---|---|
 | `-listen` | `GEOIP_LISTEN` | `:8080` | Listen address |
+| `-metrics-listen` | `GEOIP_METRICS_LISTEN` | — (image: `:9100`) | Serve `/metrics` only on this address, off the public port. Empty = on `-listen` |
 | `-city-db` | `GEOIP_CITY_DB` | `/data/GeoLite2-City.mmdb` | City database (required to answer) |
 | `-asn-db` | `GEOIP_ASN_DB` | — | ASN database (optional) |
 | `-reload-interval` | `GEOIP_RELOAD_INTERVAL` | `1m` | How often to check the files for changes |
@@ -95,6 +96,21 @@ Flags or environment variables:
 
 A missing database at start is not fatal: the service starts, answers `503`, and loads the file as soon as it appears
 (for example after the first run of `geoipupdate`).
+
+## Observability
+
+- **Logs:** JSON lines on stderr (`time`, `level`, `msg`, fields), so a Docker log collector (Grafana Alloy
+  `loki.source.docker`, Promtail, Vector…) picks them up as they are. Query example in Loki:
+  `{container_name="geoip"} | json | level="ERROR"`.
+- **Metrics:** Prometheus text on `/metrics`. In the image they listen on **`:9100`**, a port you do not publish
+  through the reverse proxy, so the public API never shows them. Main series: `geoip_http_requests_total`,
+  `geoip_http_request_duration_seconds`, `geoip_database_build_timestamp_seconds{kind}`,
+  `geoip_database_loads_total`, `geoip_database_load_errors_total`, plus Go and process metrics.
+- **Alert idea:** `time() - geoip_database_build_timestamp_seconds{kind="City"} > 10*86400` (data not updated), or
+  `increase(geoip_database_load_errors_total[1h]) > 0`.
+- **Docker label discovery** (Prometheus/Alloy `prometheus.io/*` convention): label the container
+  `prometheus.io/scrape: "true"` and `prometheus.io/port: "9100"`. The port is `EXPOSE`d in the image, so
+  discovery that matches the label against the container's ports finds it.
 
 ## Run it
 

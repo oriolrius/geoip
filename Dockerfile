@@ -15,7 +15,8 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
 FROM gcr.io/distroless/static-debian13:nonroot
 COPY --from=build /out/geoip /geoip
 USER nonroot:nonroot
-EXPOSE 8080
-ENV GEOIP_LISTEN=:8080 GEOIP_CITY_DB=/data/GeoLite2-City.mmdb
+# 8080 = API (put it behind your proxy); 9100 = Prometheus /metrics (keep it internal).
+EXPOSE 8080 9100
+ENV GEOIP_LISTEN=:8080 GEOIP_METRICS_LISTEN=:9100 GEOIP_CITY_DB=/data/GeoLite2-City.mmdb
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s CMD ["/geoip", "-healthcheck"]
 ENTRYPOINT ["/geoip"]

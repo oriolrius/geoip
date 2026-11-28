@@ -41,7 +41,10 @@ type Options struct {
 	Version string
 	Log     *slog.Logger
 	Metrics *Metrics
-	Now     func() time.Time
+	// MetricsRoute serves /metrics on this handler. Leave it false when the
+	// metrics have their own listener (they would be public otherwise).
+	MetricsRoute bool
+	Now          func() time.Time
 }
 
 type handler struct {
@@ -75,7 +78,7 @@ func New(o Options) http.Handler {
 	mux.HandleFunc("GET /readyz", h.readyz)
 	mux.HandleFunc("GET /version", h.version)
 	mux.HandleFunc("GET /robots.txt", robots)
-	if o.Metrics != nil {
+	if o.Metrics != nil && o.MetricsRoute {
 		mux.Handle("GET /metrics", o.Metrics.Handler())
 	}
 	mux.HandleFunc("GET /me", h.legacyMe)
