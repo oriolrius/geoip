@@ -14,6 +14,8 @@ prefer otherwise).
 ## What the project does to stay safe
 
 - Static binary on a distroless base image, non-root user, no shell; runs with a read-only file system.
-- CI: race-detector tests, golangci-lint (incl. gosec), govulncheck on every push and weekly, CodeQL.
+- CI: race-detector tests, fuzzing, golangci-lint (incl. gosec), govulncheck on every push and weekly, CodeQL,
+  gitleaks (full history), OpenSSF Scorecard, dependency review on pull requests.
 - Dependabot for Go modules, GitHub Actions (pinned by commit SHA) and the base image.
-- Release images carry an SBOM and signed build provenance.
+- Release images carry an SBOM and signed build provenance; release binaries have `SHA256SUMS` and a Sigstore
+  bundle (`gh attestation verify <file> --repo oriolrius/geoip`).
