@@ -1,3 +1,12 @@
+## v1.0.1 (2026-11-28)
+
+First release with binaries (the v1.0.0 binaries job failed on Windows; its images are fine). See v1.0.0 below for
+the features.
+
+### Fix
+
+- build on Windows (inode check only on Unix)
+
 ## v1.0.0 (2026-11-28)
 
 First release: a from-scratch, drop-in replacement for the archived
