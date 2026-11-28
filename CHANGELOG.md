@@ -1,3 +1,17 @@
+## v1.1.0 (2026-11-28)
+
+`/metrics` gets its own listener, so it is never published by the reverse proxy in front of the API.
+
+- New `-metrics-listen` / `GEOIP_METRICS_LISTEN`: when set, `/metrics` is served only there and the API port no
+  longer answers it. **The container image sets `:9100` and exposes it**: if you scraped `:8080/metrics` from the
+  image, scrape `:9100/metrics` now. The binary keeps the old behaviour unless you set the option.
+- Ready for Docker label discovery: `prometheus.io/scrape: "true"` + `prometheus.io/port: "9100"` (example in
+  `deploy/compose.yaml`); README section *Observability* (logs, metrics, alert ideas).
+
+### Feat
+
+- separate metrics listener (GEOIP_METRICS_LISTEN, :9100 in the image)
+
 ## v1.0.1 (2026-11-28)
 
 First release with binaries (the v1.0.0 binaries job failed on Windows; its images are fine). See v1.0.0 below for
