@@ -95,13 +95,17 @@ jobs:
         with:
           path: .
           format: spdx-json
-          output-file: dist/geoip_${{ github.ref_name }}.spdx.json
+          output-file: dist/geoip_sbom.spdx.json
           upload-artifact: false
           upload-release-assets: false
+      - name: SBOM file name with the version
+        env:
+          VERSION: ${{ github.ref_name }}
+        run: mv dist/geoip_sbom.spdx.json "dist/geoip_${VERSION#v}.spdx.json"
       - name: VEX (OpenVEX) from govulncheck
         env:
           VERSION: ${{ github.ref_name }}
-        run: go run golang.org/x/vuln/cmd/govulncheck@latest -format openvex ./... > "dist/geoip_${VERSION}.openvex.json"
+        run: go run golang.org/x/vuln/cmd/govulncheck@latest -format openvex ./... > "dist/geoip_${VERSION#v}.openvex.json"
       - name: Checksums
         run: (cd dist && sha256sum ./*.tar.gz ./*.spdx.json ./*.openvex.json > SHA256SUMS)
       - id: attest
