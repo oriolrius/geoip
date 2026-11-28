@@ -1,3 +1,15 @@
+## v1.2.1 (2026-11-28)
+
+Supply-chain and project hardening, no change in behaviour. OpenSSF Best Practices **passing** and **Baseline
+levels 1–2** (project 17218).
+
+- **Signed binaries:** every release archive has a Sigstore build-provenance bundle (`geoip_<version>.sigstore.json`,
+  `gh attestation verify <file> --repo oriolrius/geoip`) next to `SHA256SUMS`.
+- Base images pinned by digest; fuzz tests for the HTTP handler and the client address resolver (in CI).
+- CI: OpenSSF Scorecard, gitleaks over the full history, commitizen and DCO checks on pull requests, dependency
+  review; GitGuardian monitoring; secret scanning with push protection; `main` protected (pull requests + checks).
+- Docs: design, threat model, governance, build from source, dependency policy, pre-commit hooks.
+
 ## v1.2.0 (2026-11-28)
 
 `GET /` is now a usage page: HTML in a browser, Markdown for `curl`, scripts and AI agents (also at `/llms.txt`).
