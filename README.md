@@ -143,6 +143,24 @@ such as `geoipupdate` replace the file with a new one, and a single-file bind mo
 **Binary:** download it from [Releases](https://github.com/oriolrius/geoip/releases) (check `SHA256SUMS`), or
 `go install github.com/oriolrius/geoip/cmd/geoip@latest`.
 
+## Verify a release
+
+Every release is built by GitHub Actions from a tag, and signed with Sigstore (keyless). The expected signer is the
+workflow **`https://github.com/oriolrius/geoip/.github/workflows/release.yml`** on a `refs/tags/v*` ref.
+
+```bash
+# binaries: checksum, then authenticity and signer identity
+sha256sum -c SHA256SUMS --ignore-missing
+gh attestation verify geoip_1.2.1_linux_amd64.tar.gz --repo oriolrius/geoip \
+  --signer-workflow oriolrius/geoip/.github/workflows/release.yml
+
+# container image (provenance + SBOM are attached to the image)
+gh attestation verify oci://ghcr.io/oriolrius/geoip:1.2.1 --repo oriolrius/geoip
+```
+
+Each release also ships an SPDX SBOM (`geoip_<version>.spdx.json`) and an OpenVEX document
+(`geoip_<version>.openvex.json`, from govulncheck: known vulnerabilities in dependencies and whether they affect geoip).
+
 ## Migrating from klauspost/geoip-service
 
 1. Run this service next to the old one, with the same database.

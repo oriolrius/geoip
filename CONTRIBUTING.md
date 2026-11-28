@@ -17,7 +17,9 @@ Issues and pull requests are welcome: <https://github.com/oriolrius/geoip/issues
 6. **Sign-off (DCO):** every commit carries `Signed-off-by: Name <email>` (`git commit -s`), stating that you have the
    right to submit it under the project licence ([Developer Certificate of Origin](https://developercertificate.org/)).
    CI rejects pull requests with unsigned-off commits.
-7. **No secrets, no GeoIP data** in the repository (`*.mmdb` is ignored; tests build their own databases).
+7. **Dependencies:** only licences from the allowlist in [SECURITY.md](SECURITY.md#dependency-sca-policy); the
+   dependency review blocks anything else, and known vulnerabilities of moderate severity or higher.
+8. **No secrets, no GeoIP data** in the repository (`*.mmdb` is ignored; tests build their own databases).
 
 Optional local hooks (gitleaks, commitizen, lint, tests): `pre-commit install --hook-type pre-commit --hook-type commit-msg`.
 

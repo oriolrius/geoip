@@ -9,6 +9,17 @@ Method: STRIDE on the actors and data flows of [DESIGN.md](DESIGN.md). Reviewed 
 2. **Integrity** of the answers (a wrong country can send a visitor to the wrong page).
 3. The host the service runs on.
 
+## Attack surface
+
+| Entry point | Who reaches it | Critical code path | Notes |
+|---|---|---|---|
+| HTTP API `:8080` (`/`, `/{ip}`, `/me`, `/v2/*`, `/readyz`…) | anybody, through the reverse proxy | `api.wrap` → router → `parseIP` / `clientip.ClientIP` → in-memory lookup → JSON or template rendering | the only network input; GET/HEAD/OPTIONS only; fuzzed (`FuzzHandler`) |
+| Forwarding headers (`X-Forwarded-For`, `X-Real-IP`, `X-Forwarded-Proto`) and `Host` | client or proxy | `clientip`, `baseURL` | believed only from trusted proxies; `Host` validated; fuzzed (`FuzzClientIP`) |
+| Metrics `:9100` | internal network | Prometheus handler | not published by the proxy |
+| Database files | `geoipupdate`, operator | `geodb.Load` (read, open, validate, swap) | read-only mount; parser is the MaxMind reader library |
+| Configuration (flags, `GEOIP_*`) | operator | `parseConfig` | trusted input |
+| Build and release pipeline | maintainer (tags), Dependabot (PRs) | GitHub Actions | see T8 |
+
 ## Threats and controls
 
 | # | Threat (STRIDE) | Likely impact | Controls |
