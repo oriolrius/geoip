@@ -1,3 +1,13 @@
+## v1.2.2 (2026-11-28)
+
+Release metadata, no change in behaviour.
+
+- Every release now ships an **SPDX SBOM** (`geoip_<version>.spdx.json`) and an **OpenVEX** document
+  (`geoip_<version>.openvex.json`, from govulncheck), both checksummed and signed with Sigstore like the binaries.
+- Dependency review blocks dependency licences outside the allowlist.
+- Docs: how to verify a release and its signer, support scope and end of security updates, SCA and secrets policies,
+  access-granting policy, attack surface (OpenSSF Baseline level 3 criteria, all but the second-reviewer one).
+
 ## v1.2.1 (2026-11-28)
 
 Supply-chain and project hardening, no change in behaviour. OpenSSF Best Practices **passing** and **Baseline
