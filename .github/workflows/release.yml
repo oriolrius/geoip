@@ -69,6 +69,8 @@ jobs:
     needs: [test]
     permissions:
       contents: write
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -89,6 +91,15 @@ jobs:
             tar -C dist -czf "dist/$name.tar.gz" "$name"
           done
           (cd dist && sha256sum ./*.tar.gz > SHA256SUMS)
+      - id: attest
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/*.tar.gz
+      - name: Signature bundle next to the binaries
+        env:
+          BUNDLE: ${{ steps.attest.outputs.bundle-path }}
+          VERSION: ${{ github.ref_name }}
+        run: cp "$BUNDLE" "dist/geoip_${VERSION#v}.sigstore.json"
       - name: Release notes from CHANGELOG.md
         env:
           VERSION: ${{ github.ref_name }}
@@ -101,3 +112,4 @@ jobs:
           files: |
             dist/*.tar.gz
             dist/SHA256SUMS
+            dist/*.sigstore.json
