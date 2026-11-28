@@ -1,3 +1,19 @@
+## v1.2.0 (2026-11-28)
+
+`GET /` is now a usage page: HTML in a browser, Markdown for `curl`, scripts and AI agents (also at `/llms.txt`).
+It has copy-paste examples, the database build date, the caller's own address and the author footer.
+
+- Format: Markdown unless the client prefers HTML (`text/markdown` explicit and ranked at least as high as
+  `text/html` → Markdown); `?format=md|html` forces one.
+- New `GEOIP_PUBLIC_URL` (`-public-url`) for the base URL in the examples; otherwise it comes from the request
+  (`X-Forwarded-Proto` believed only from trusted proxies, unsafe `Host` values are not printed).
+- `robots.txt` allows `/` and `/llms.txt`; lookups stay disallowed.
+- Behaviour change: `GET /` without `?ip=` answered `400` JSON; now it is the page. `/?ip=…` is unchanged.
+
+### Feat
+
+- usage page at / (HTML for browsers, Markdown for curl and AI agents, /llms.txt)
+
 ## v1.1.0 (2026-11-28)
 
 `/metrics` gets its own listener, so it is never published by the reverse proxy in front of the API.
