@@ -38,6 +38,10 @@ type Options struct {
 	// Pretty indents JSON by default (a client can also ask with ?pretty).
 	Pretty bool
 
+	// PublicURL is the base URL shown on the usage page (e.g. https://geoip.example.com).
+	// Empty = taken from the request.
+	PublicURL string
+
 	Version string
 	Log     *slog.Logger
 	Metrics *Metrics
@@ -85,7 +89,8 @@ func New(o Options) http.Handler {
 	mux.HandleFunc("GET /v2/me", h.v2Me)
 	mux.HandleFunc("GET /v2/{ip}", h.v2IP)
 	mux.HandleFunc("GET /{ip}", h.legacyIP)
-	mux.HandleFunc("GET /{$}", h.legacyIP) // "/?ip=…" (legacy)
+	mux.HandleFunc("GET /{$}", h.root) // usage page; "/?ip=…" = legacy lookup
+	mux.HandleFunc("GET /llms.txt", h.home)
 	return h.wrap(mux)
 }
 
@@ -138,7 +143,7 @@ func route(p string) string {
 	switch {
 	case p == "/":
 		return "/"
-	case p == "/me", p == "/v2/me", p == "/healthz", p == "/readyz", p == "/version", p == "/metrics", p == "/robots.txt":
+	case p == "/me", p == "/v2/me", p == "/healthz", p == "/readyz", p == "/version", p == "/metrics", p == "/robots.txt", p == "/llms.txt":
 		return p
 	case strings.HasPrefix(p, "/v2/"):
 		return "/v2/{ip}"
@@ -398,7 +403,8 @@ func (h *handler) version(w http.ResponseWriter, r *http.Request) {
 
 func robots(w http.ResponseWriter, _ *http.Request) {
 	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
-	_, _ = w.Write([]byte("User-agent: *\nDisallow: /\n"))
+	// The usage page may be indexed (and read by AI agents); the lookups may not.
+	_, _ = w.Write([]byte("User-agent: *\nAllow: /$\nAllow: /llms.txt\nDisallow: /\n"))
 }
 
 type statusRecorder struct {

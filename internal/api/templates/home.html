@@ -1,0 +1,88 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Host}} — IP geolocation API</title>
+<meta name="description" content="A small JSON API: IP address to country, region, city, time zone and ASN.">
+<link rel="alternate" type="text/markdown" href="/?format=md">
+<style>
+:root{--bg:#fbfbfa;--fg:#1d2330;--muted:#5d6675;--line:#e3e5e8;--code:#f1f2f4;--accent:#1f5fbf}
+@media (prefers-color-scheme:dark){:root{--bg:#12151b;--fg:#e6e8eb;--muted:#9aa3b0;--line:#2a303a;--code:#1b2029;--accent:#7fb0ff}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:760px;margin:0 auto;padding:40px 16px 24px}
+h1{font-size:1.7rem;line-height:1.25;margin:0 0 .4rem}
+h2{font-size:1.15rem;margin:2.2rem 0 .6rem;padding-top:.2rem;border-top:1px solid var(--line)}
+p{margin:.5rem 0}
+.lead{color:var(--muted)}
+.you{margin:1rem 0;padding:.7rem .9rem;border:1px solid var(--line);border-radius:8px;background:var(--code)}
+code,pre{font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+code{background:var(--code);padding:.1em .35em;border-radius:4px}
+pre{background:var(--code);padding:.8rem 1rem;border-radius:8px;overflow-x:auto;border:1px solid var(--line)}
+pre code{background:none;padding:0}
+table{width:100%;border-collapse:collapse;font-size:.95rem}
+th,td{text-align:left;vertical-align:top;padding:.45rem .5rem;border-bottom:1px solid var(--line)}
+th{color:var(--muted);font-weight:600}
+td:first-child{white-space:nowrap}
+a{color:var(--accent)}
+ul{padding-left:1.2rem}
+footer{max-width:760px;margin:0 auto;padding:18px 16px 40px;border-top:1px solid var(--line);color:var(--muted);font-size:.95rem}
+@media (max-width:560px){td:first-child{white-space:normal}}
+</style>
+</head>
+<body>
+<main>
+<h1>{{.Host}} — where is an IP address?</h1>
+<p class="lead">A small JSON API: give it an IP address, get its country, region, city, time zone and network owner (ASN).
+Data: MaxMind GeoLite2, updated automatically (build {{.Built}}{{if .Age}}, {{.Age}} old{{end}}).</p>
+{{if .Me}}<p class="you">Your address: <code>{{.Me}}</code>{{if .MeCountry}} ({{.MeCountry}}){{end}} — <a href="/v2/me?pretty">see its data</a></p>{{end}}
+
+<h2>Quick start</h2>
+<pre><code>curl {{.Base}}/v2/8.8.8.8           # an address (IPv4 or IPv6)
+curl {{.Base}}/v2/me                # your own address
+curl "{{.Base}}/v2/8.8.8.8?pretty"  # indented JSON
+
+# country code only
+curl -s {{.Base}}/v2/8.8.8.8 | jq -r .city.country.iso_code</code></pre>
+
+<h2>Routes</h2>
+<table>
+<tr><th>Route</th><th>Answer</th></tr>
+<tr><td><code>GET /v2/{ip}</code></td><td>MaxMind field names (<code>snake_case</code>), only fields with data, plus <code>asn</code></td></tr>
+<tr><td><code>GET /v2/me</code></td><td>the same for the caller's own address</td></tr>
+<tr><td><code>GET /{ip}</code>, <code>GET /?ip={ip}</code></td><td>legacy format (<code>{"Data": {...}}</code>, <code>PascalCase</code>), compatible with klauspost/geoip-service</td></tr>
+<tr><td><code>GET /me</code></td><td>legacy format for the caller, plus <code>"IP"</code></td></tr>
+<tr><td><code>GET /readyz</code></td><td>database build date and age; <code>503</code> when the data is too old</td></tr>
+<tr><td><code>GET /healthz</code>, <code>GET /version</code></td><td>liveness, version</td></tr>
+</table>
+
+<p>Answer of <code>GET /v2/{ip}</code> (shortened):</p>
+<pre><code>{
+  "ip": "8.8.8.8",
+  "city": {
+    "continent": { "code": "NA", "names": { "en": "North America" } },
+    "country": { "iso_code": "US", "names": { "en": "United States" } },
+    "location": { "latitude": 37.751, "longitude": -97.822, "time_zone": "America/Chicago" }
+  },
+  "asn": { "number": 15169, "organization": "Google LLC", "network": "8.8.8.0/24" }
+}</code></pre>
+<p>Useful fields: <code>city.country.iso_code</code>, <code>city.subdivisions[0].iso_code</code> (region, e.g. <code>CT</code>),
+<code>city.city.names.en</code>, <code>city.location.time_zone</code>, <code>asn.organization</code>.
+An address with no data (private, reserved) answers <code>{"ip": "…"}</code> only. A bad address gives <code>400</code>.</p>
+
+<h2>Notes for scripts and AI agents</h2>
+<ul>
+<li>Answers about an IP can be cached for an hour (<code>Cache-Control: public, max-age=3600</code>); <code>/me</code> is never cached.</li>
+<li>Browsers can call the API only from allowed origins (CORS allowlist); servers and scripts can call it freely.</li>
+<li>Please be gentle: no bulk scans. For many lookups, download the GeoLite2 database and use it locally.</li>
+<li>This page as Markdown: <code>curl {{.Base}}/</code> or <code>Accept: text/markdown</code> (<a href="/?format=md">view</a>).</li>
+</ul>
+
+<h2>About</h2>
+<p>Open source (MIT): <a href="https://github.com/oriolrius/geoip">github.com/oriolrius/geoip</a>, version <code>{{.Version}}</code>.
+This product includes GeoLite2 data created by MaxMind, available from <a href="https://www.maxmind.com">www.maxmind.com</a>.</p>
+</main>
+<footer>Made by <strong>Oriol Rius</strong> — <a href="https://oriolrius.cat">oriolrius.cat</a></footer>
+</body>
+</html>

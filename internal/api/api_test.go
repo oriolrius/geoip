@@ -185,7 +185,7 @@ func TestLegacyUnknownIPHasEmptyRecord(t *testing.T) {
 
 func TestBadIP(t *testing.T) {
 	f := newFixture(t, nil)
-	for _, target := range []string{"/bad", "/", "/fe80::1%25eth0", "/v2/bad"} {
+	for _, target := range []string{"/bad", "/?ip=", "/?ip=bad", "/fe80::1%25eth0", "/v2/bad"} {
 		rec := f.do(t, "GET", target, nil)
 		if rec.Code != http.StatusBadRequest {
 			t.Fatalf("%s: status %d", target, rec.Code)

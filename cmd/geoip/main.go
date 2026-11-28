@@ -29,6 +29,7 @@ var version = "dev"
 type config struct {
 	listen         string
 	metricsListen  string
+	publicURL      string
 	cityDB         string
 	asnDB          string
 	reload         time.Duration
@@ -76,6 +77,7 @@ func parseConfig(args []string, out io.Writer) (config, error) {
 	fs.SetOutput(out)
 	fs.StringVar(&c.listen, "listen", env("LISTEN", ":8080"), "listen address (GEOIP_LISTEN)")
 	fs.StringVar(&c.metricsListen, "metrics-listen", env("METRICS_LISTEN", ""), "serve /metrics only on this separate address (e.g. :9100), keeping it off the public port; empty = /metrics on -listen (GEOIP_METRICS_LISTEN)")
+	fs.StringVar(&c.publicURL, "public-url", env("PUBLIC_URL", ""), "base URL shown on the usage page at / (e.g. https://geoip.example.com); empty = from the request (GEOIP_PUBLIC_URL)")
 	fs.StringVar(&c.cityDB, "city-db", env("CITY_DB", "/data/GeoLite2-City.mmdb"), "City database, MaxMind format (GEOIP_CITY_DB)")
 	fs.StringVar(&c.asnDB, "asn-db", env("ASN_DB", ""), "ASN database, optional (GEOIP_ASN_DB)")
 	fs.DurationVar(&c.reload, "reload-interval", envDuration("RELOAD_INTERVAL", time.Minute), "how often to check the database files for changes (GEOIP_RELOAD_INTERVAL)")
@@ -186,7 +188,7 @@ func run(ctx context.Context, c config, log *slog.Logger) error {
 		CORSOrigins: split(c.corsOrigins),
 		MaxAge:      c.maxAge, MaxDBAge: c.maxDBAge, Pretty: c.pretty,
 		Version: version, Log: log, Metrics: metrics,
-		MetricsRoute: c.metricsListen == "",
+		MetricsRoute: c.metricsListen == "", PublicURL: c.publicURL,
 	})
 	servers := []*http.Server{newServer(c.listen, handler, log)}
 	if c.metricsListen != "" {

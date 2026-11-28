@@ -96,3 +96,10 @@ func forwardedFor(values []string) []string {
 	}
 	return hops
 }
+
+// FromTrustedProxy reports whether req came straight from a trusted proxy,
+// so its forwarding headers (X-Forwarded-Proto, X-Forwarded-For…) can be believed.
+func (r *Resolver) FromTrustedProxy(req *http.Request) bool {
+	peer, err := netip.ParseAddrPort(req.RemoteAddr)
+	return err == nil && r.isTrusted(peer.Addr())
+}

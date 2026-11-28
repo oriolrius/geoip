@@ -38,6 +38,7 @@ All answers are JSON (`application/json; charset=utf-8`). Add `?pretty` to inden
 
 | Route | Answer |
 |---|---|
+| `GET /` | Usage page: **HTML** for browsers, **Markdown** for `curl`, scripts and AI agents (also `/llms.txt`; `?format=md\|html` forces one) |
 | `GET /v2/{ip}` | Current format: MaxMind field names (`snake_case`), only fields with data, plus `asn` when an ASN database is loaded |
 | `GET /v2/me` | The same for the caller's own address (see *Client address*) |
 | `GET /{ip}`, `GET /?ip={ip}` | Legacy format, identical to klauspost/geoip-service: `{"Data": {...}, "Error": ""}` with `PascalCase` fields |
@@ -67,6 +68,13 @@ for `/me` are `private, no-store`. A bad address gives `400`; no database loaded
 ```
 </details>
 
+### Usage page (`/`)
+
+`GET /` explains the API with copy-paste examples, the database build date and the caller's own address. Markdown
+is sent unless the client asks for HTML: browsers get a light/dark HTML page, `curl` and AI agents (which send
+`Accept: text/markdown` or no HTML at all) get Markdown. Markdown wins when `text/markdown` is listed explicitly and
+ranks at least as high as `text/html`. `/?ip={ip}` still does the legacy lookup.
+
 ### Client address (`/me`)
 
 By default the client is the TCP peer. Behind a reverse proxy, list the proxy in `GEOIP_TRUSTED_PROXIES`: only then
@@ -81,6 +89,7 @@ Flags or environment variables:
 |---|---|---|---|
 | `-listen` | `GEOIP_LISTEN` | `:8080` | Listen address |
 | `-metrics-listen` | `GEOIP_METRICS_LISTEN` | — (image: `:9100`) | Serve `/metrics` only on this address, off the public port. Empty = on `-listen` |
+| `-public-url` | `GEOIP_PUBLIC_URL` | — | Base URL shown on the usage page (e.g. `https://geoip.example.com`); empty = from the request |
 | `-city-db` | `GEOIP_CITY_DB` | `/data/GeoLite2-City.mmdb` | City database (required to answer) |
 | `-asn-db` | `GEOIP_ASN_DB` | — | ASN database (optional) |
 | `-reload-interval` | `GEOIP_RELOAD_INTERVAL` | `1m` | How often to check the files for changes |
