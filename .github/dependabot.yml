@@ -22,5 +22,10 @@ updates:
     directory: /
     schedule:
       interval: weekly
+    ignore:
+      # Keep the build image on the Go minor of go.mod's toolchain; move both together by hand
+      # (govulncheck must support the new minor first).
+      - dependency-name: golang
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
     commit-message:
       prefix: "build(deps)"
