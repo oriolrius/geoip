@@ -24,7 +24,7 @@ type fixture struct {
 	city *geodb.Database
 }
 
-func newFixture(t *testing.T, mod func(*api.Options)) fixture {
+func newFixture(t testing.TB, mod func(*api.Options)) fixture {
 	t.Helper()
 	dir := t.TempDir()
 	city := geodb.New(testdb.WriteCity(t, dir, "City.mmdb", built), "City")
