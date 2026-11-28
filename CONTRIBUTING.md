@@ -14,13 +14,19 @@ Issues and pull requests are welcome: <https://github.com/oriolrius/geoip/issues
    guards it.
 5. **Commits:** [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `docs:`,
    `build(deps):` …), checked by commitizen in CI. The changelog and the version come from them.
-6. **No secrets, no GeoIP data** in the repository (`*.mmdb` is ignored; tests build their own databases).
+6. **Sign-off (DCO):** every commit carries `Signed-off-by: Name <email>` (`git commit -s`), stating that you have the
+   right to submit it under the project licence ([Developer Certificate of Origin](https://developercertificate.org/)).
+   CI rejects pull requests with unsigned-off commits.
+7. **No secrets, no GeoIP data** in the repository (`*.mmdb` is ignored; tests build their own databases).
 
 Optional local hooks (gitleaks, commitizen, lint, tests): `pre-commit install --hook-type pre-commit --hook-type commit-msg`.
+
+`main` is protected: every change, also the maintainer's, lands through a pull request with green checks.
 
 ## Releasing (maintainer)
 
 ```bash
-cz bump                 # new version from the commits, updates CHANGELOG.md, tags vX.Y.Z
-git push --follow-tags  # the Release workflow builds images and binaries, signs them and publishes the notes
+git switch -c release/next && cz bump    # version from the commits, CHANGELOG.md, local tag vX.Y.Z
+git push -u origin HEAD && gh pr create --fill && gh pr merge --merge   # merge commit keeps the tagged commit
+git push origin vX.Y.Z                    # the Release workflow builds, signs and publishes with the notes
 ```
