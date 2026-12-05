@@ -126,7 +126,7 @@ jobs:
         run: |
           awk -v v="## ${VERSION}" 'index($0, v)==1 {on=1; next} /^## / {if (on) exit} on' CHANGELOG.md > notes.md
           test -s notes.md || { echo "no CHANGELOG section for ${VERSION}"; exit 1; }
-      - uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3 # v3.0.4
+      - uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           body_path: notes.md
           files: |
